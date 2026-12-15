@@ -1,0 +1,12 @@
+{
+  "transfers": [
+    {"id":"copy","src":0,"dst":1,"bytes":1024,"after":["prepare"]},
+    {"id":"independent","src":2,"dst":3,"bytes":1024},
+    {"id":"forward","src":1,"dst":2,"bytes":1024,"after":["barrier"]}
+  ],
+  "events": [
+    {"id":"prepare","rank":0,"kind":"compute","duration_ns":200},
+    {"id":"wait","rank":1,"kind":"wait","duration_ns":50,"after":["copy"]},
+    {"id":"barrier","rank":1,"kind":"sync","after":["wait","independent"]}
+  ]
+}

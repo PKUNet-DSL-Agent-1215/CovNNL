@@ -1,0 +1,13 @@
+name: l1p-910b2c
+calibration: 未经真机标定。RoCE 拥塞控制和缓冲使用 F 档场景值，待设备配置或实测替换。
+packet:
+  profile: target_910b2c
+  buffer_mib: 32
+  pfc: true
+  dcqcn: true
+  granularity: auto
+  recovery_ns: 900000
+  rate_ai_bps: 50000000
+  fast_recovery_steps: 1
+  wall_budget_ms: 8000
+  ecmp_salts: [1, 2, 3]

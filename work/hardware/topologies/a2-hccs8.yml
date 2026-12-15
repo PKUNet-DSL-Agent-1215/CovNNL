@@ -1,0 +1,4 @@
+topology: [FullyConnected]
+npus_count: [8]
+alpha_us: [18.392]
+beta_ps_per_byte: [49.297]

@@ -1,0 +1,29 @@
+format: comm-task/v2
+id: grad_sync
+cluster:
+  profile: demo-ring4
+  topology: ring4
+ops:
+- id: ar
+  kind: allreduce
+  group:
+    ranks:
+    - 0
+    - 1
+    - 2
+    - 3
+  op: sum
+  in_place: true
+  buffers:
+    buffer:
+      count: 262144
+      dtype: int32
+      offset: 0
+  constraints:
+    chunks_per_rank:
+    - 4
+    - 8
+    - 16
+    scratch_bytes_per_rank: 2097152
+correctness:
+  reference: sum

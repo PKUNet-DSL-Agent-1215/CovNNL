@@ -1,0 +1,55 @@
+format: comm-task/v2
+id: expert_exchange
+ops:
+- id: exchange
+  kind: alltoallv
+  group:
+    start: 0
+    size: 4
+  buffers:
+    input:
+      count: 32
+      dtype: int32
+    output:
+      count: 32
+      dtype: int32
+  counts:
+    send:
+    - - 8
+      - 16
+      - 0
+      - 8
+    - - 0
+      - 8
+      - 24
+      - 0
+    - - 16
+      - 0
+      - 8
+      - 8
+    - - 8
+      - 0
+      - 0
+      - 8
+    recv:
+    - - 8
+      - 0
+      - 16
+      - 8
+    - - 16
+      - 8
+      - 0
+      - 0
+    - - 0
+      - 24
+      - 8
+      - 0
+    - - 8
+      - 0
+      - 8
+      - 8
+cluster:
+  profile: demo-ring4
+  topology: ring4
+correctness:
+  reference: explicit

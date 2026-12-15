@@ -1,0 +1,24 @@
+A built-in template has format "collective-schedule/v1", strategy "direct", "tree",
+"reuse", "ring" or "two_shot", and an optional nonnegative integer wave. For direct
+scheduling, wave sets the threshold of completion events at which the next batch
+waits for the previous batch. Zero disables wave barriers. Rust searches the task's
+permitted chunk counts.
+
+For a custom schedule return format "collective-ir/v2" with a stages object.
+Each stage has an op from task_spec.native.phases, an optional integer chunks value,
+and transfers and events arrays. Set stage after to predecessor stage IDs if the
+whole predecessor must finish. For slice-level overlap, use event dependencies
+instead. Read the reference regions and limits in task_spec.native.phases.
+A region has rank, allocation (kind "buffer" or "temporary", and slot),
+offset_elements and elements. A read wraps a region as {"region": ...}.
+Use optional stage scratch declarations with rank, slot, like (buffer slot
+selecting the dtype) and elements. Temporary slots are shared across stages.
+A transfer has issue and complete event IDs, a source read, a destination region
+and an after array. A local event has id, rank, after and action. Use
+{"kind":"copy","source":...,"destination":...} for a copy, or
+{"kind":"reduce","op":"sum","sources":[...],"destination":...} for a reduction
+with the reference operator. IDs have the form stage/name. Each event dependency
+has event (the predecessor ID) and kind, such as "raw" for reading a completed
+write or "control" for an explicit ordering constraint.
+Omit contract and source_map. Rust binds the task and checks global memory
+ordering, resource limits and the result of each operation.

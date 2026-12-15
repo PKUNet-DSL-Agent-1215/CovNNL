@@ -1,0 +1,42 @@
+# Build output and local environments
+/target/
+/.cache/
+/.venv/
+/.pytest_cache/
+/.ruff_cache/
+__pycache__/
+*.py[co]
+/.env
+/.env.local
+/agent/config/
+
+# Local research trees and exported project snapshots
+/experiments
+/third_party/shinka-evolve
+/examples/swarm_*.rs
+/examples/custom_v7_*.rs
+/examples/support/custom_trace.rs
+/examples/support/l1_correction.rs
+/DSL-*.tar.gz
+
+# Share the template, hardware and demo inputs only.
+/work/*
+!/work/agent-config/
+/work/agent-config/*
+!/work/agent-config/default.example.yaml
+!/work/hardware/
+/work/hardware/*
+!/work/hardware/models/
+!/work/hardware/profiles/
+!/work/hardware/topologies/
+!/work/project/
+/work/project/*
+!/work/project/demo/
+/work/project/*/*
+!/work/project/*/tasks/
+!/work/project/*/topologies/
+!/work/project/*/plans/
+!/work/project/*/profiles/
+
+# Reproducible output from covnnl generate-a2
+/work/hardware/topologies/a2-910b2c-*.json

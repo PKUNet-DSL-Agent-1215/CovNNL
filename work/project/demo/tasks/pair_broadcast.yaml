@@ -1,0 +1,32 @@
+format: comm-task/v2
+id: pair_broadcast
+ops:
+- id: broadcast-2
+  kind: broadcast
+  group:
+    ranks:
+    - 0
+    - 2
+  root: 2
+  in_place: true
+  buffers:
+    buffer:
+      count: 4
+      dtype: int32
+- id: broadcast-3
+  kind: broadcast
+  group:
+    ranks:
+    - 1
+    - 3
+  root: 3
+  in_place: true
+  buffers:
+    buffer:
+      count: 4
+      dtype: int32
+cluster:
+  profile: demo-ring4
+  topology: ring4
+correctness:
+  reference: identity

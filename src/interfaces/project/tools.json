@@ -1,0 +1,518 @@
+[
+  {
+    "name": "evaluate",
+    "description": "评估集合通信算法并返回用时、瓶颈和父候选对照。例如 {\"algorithm\":\"draft\",\"parent_run_id\":1,\"target\":\"over_serialization\",\"intent\":{\"move_stage\":\"allgather*\",\"from_same_threadblock_as\":\"reduce_scatter*\",\"handoff\":\"local\"}}。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "description": "已有项目算法或已保存的草稿名称。"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "chunks_per_rank": {
+              "description": "每卡分块数或最多四个不同的分块。默认采用 Task 设定。",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "uniqueItems": true
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false,
+          "description": "仅填写分块。结构和调度的变化写入算法草稿。"
+        },
+        "parent_run_id": {
+          "type": "integer",
+          "description": "一个已经评估成功的正整数运行编号。首次评估省略，之后默认使用当前已验证最优。",
+          "minimum": 1
+        },
+        "target": {
+          "type": "string",
+          "description": "按 parent_run_id 对应运行填写发现编号或稳定键，默认按当前已验证最优。自由探索填 explore。"
+        },
+        "hypothesis": {
+          "type": "string",
+          "description": "本次修改对目标指标的预期效果。",
+          "maxLength": 300
+        },
+        "intent": {
+          "type": "object",
+          "description": "声明阶段拆分及交接。例如 {\"move_stage\":\"allgather*\",\"from_same_threadblock_as\":\"reduce_scatter*\",\"handoff\":\"local\"}。阶段模式可在末尾使用 *。",
+          "properties": {
+            "move_stage": {
+              "type": "string"
+            },
+            "from_same_threadblock_as": {
+              "type": "string"
+            },
+            "handoff": {
+              "type": "string",
+              "enum": [
+                "local",
+                "remote",
+                "any"
+              ]
+            }
+          },
+          "required": [
+            "move_stage",
+            "from_same_threadblock_as",
+            "handoff"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "algorithm"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "check",
+    "description": "按当前任务检查数据来源、读写依赖、资源和阶段交接，给出下一次 evaluate 的参数。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "description": "项目算法或已保存草稿的名称。"
+        },
+        "parent_run_id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "对照运行编号，默认用已验证最优。"
+        },
+        "target": {
+          "type": "string",
+          "description": "按 parent_run_id 对应运行填写发现编号或稳定键，自由探索填 explore。"
+        },
+        "intent": {
+          "type": "object",
+          "description": "声明阶段拆分与交接。阶段模式可在末尾使用 *。",
+          "properties": {
+            "move_stage": {
+              "type": "string"
+            },
+            "from_same_threadblock_as": {
+              "type": "string"
+            },
+            "handoff": {
+              "type": "string",
+              "enum": [
+                "local",
+                "remote",
+                "any"
+              ]
+            }
+          },
+          "required": [
+            "move_stage",
+            "from_same_threadblock_as",
+            "handoff"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "algorithm"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "analyze",
+    "description": "下钻查看一次仿真记录的瓶颈和指令。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "integer",
+          "description": "仿真运行编号。",
+          "minimum": 1
+        },
+        "view": {
+          "type": "string",
+          "description": "候选默认 summary，手工计划默认 path。",
+          "enum": [
+            "summary",
+            "path",
+            "chains",
+            "links",
+            "dependencies",
+            "races",
+            "whatif",
+            "compare",
+            "diff",
+            "ops"
+          ]
+        },
+        "other_run_id": {
+          "type": "integer",
+          "description": "用于 compare 或 diff 的另一条运行编号。",
+          "minimum": 1
+        },
+        "rank": {
+          "type": "integer",
+          "description": "和 tb 一起定位组内 rank。",
+          "minimum": 0
+        },
+        "tb": {
+          "type": "integer",
+          "description": "和 rank 一起定位线程块。",
+          "minimum": 0
+        },
+        "src": {
+          "type": "integer",
+          "description": "和 dst 一起定位有向物理链路。",
+          "minimum": 0
+        },
+        "dst": {
+          "type": "integer",
+          "description": "和 src 一起定位有向物理链路。",
+          "minimum": 0
+        },
+        "id_prefix": {
+          "type": "string",
+          "description": "筛选指令编号前缀。"
+        },
+        "from_ns": {
+          "type": "integer",
+          "description": "筛选的起始时刻。",
+          "minimum": 0
+        },
+        "to_ns": {
+          "type": "integer",
+          "description": "筛选的结束时刻。",
+          "minimum": 0
+        },
+        "kind": {
+          "type": "string",
+          "description": "指令类型，例如 transfer、sync 或 wait。"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "每页数量，默认十条。",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "offset": {
+          "type": "integer",
+          "description": "下一页起点，取上页返回的 next_offset。",
+          "minimum": 0
+        },
+        "latency_scale": {
+          "type": "number",
+          "description": "反事实中的延迟倍率，默认 1。",
+          "minimum": 0
+        },
+        "bandwidth_scale": {
+          "type": "number",
+          "description": "反事实中的带宽倍率，默认 1。",
+          "exclusiveMinimum": 0
+        },
+        "sync_latency_ns": {
+          "type": "integer",
+          "description": "每条跨卡 signal 到 wait 增加的纳秒数。",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "runs",
+    "description": "按用时查看本次会话的候选排行榜。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "description": "最多展示多少运行。",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "verify",
+    "description": "对已评分的任务候选执行抽样数值验证。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "integer",
+          "description": "要验证的候选评分编号。",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "result",
+    "description": "取回一次运行或抽样验证记录。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "integer",
+          "description": "要查看的会话运行编号。",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "write_algorithm",
+    "description": "新建或保存本会话的算法草稿。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "新建或覆盖的本会话草稿名称。"
+        },
+        "source": {
+          "type": "string",
+          "description": "完整 JSON 调度，和 from 选其一。"
+        },
+        "from": {
+          "type": "string",
+          "description": "项目算法或草稿名。省略 source 和 from 时创建内置直发调度草稿。"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "edit_algorithm",
+    "description": "按行号或唯一原文修改本会话草稿。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "本会话草稿名称。"
+        },
+        "old": {
+          "type": "string",
+          "description": "唯一匹配的未编号原文。和行号范围选其一。"
+        },
+        "start_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "替换范围的首行号，来自 view_algorithm。"
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "替换范围的末行号，包含此行。"
+        },
+        "new": {
+          "type": "string",
+          "description": "省略显示的行号。按行替换时，工具对齐被替换行的基础缩进，new 内只需保留相对缩进。"
+        }
+      },
+      "required": [
+        "name",
+        "new"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "view_algorithm",
+    "description": "按行查看项目算法或本会话草稿。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "项目算法或草稿名称。"
+        },
+        "start_line": {
+          "type": "integer",
+          "description": "首行号，默认 1。",
+          "minimum": 1
+        },
+        "end_line": {
+          "type": "integer",
+          "description": "末行号，包含此行。单次最多 120 行。",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "simulate",
+    "description": "运行手工计划或预设通信计划。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "description": "项目计划名称或内联 JSON 计划。",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "transfers": {
+                  "type": "array",
+                  "description": "传输列表",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "传输编号"
+                      },
+                      "src": {
+                        "type": "integer",
+                        "description": "起点 rank",
+                        "minimum": 0
+                      },
+                      "dst": {
+                        "type": "integer",
+                        "description": "终点 rank",
+                        "minimum": 0
+                      },
+                      "bytes": {
+                        "type": "integer",
+                        "description": "字节数",
+                        "minimum": 1
+                      },
+                      "after": {
+                        "type": "array",
+                        "description": "前驱指令编号",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "src",
+                      "dst",
+                      "bytes"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "events": {
+                  "type": "array",
+                  "description": "可选本地事件",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "本地事件编号"
+                      },
+                      "rank": {
+                        "type": "integer",
+                        "description": "物理 rank",
+                        "minimum": 0
+                      },
+                      "kind": {
+                        "type": "string",
+                        "description": "本地事件类型",
+                        "enum": [
+                          "compute",
+                          "sync",
+                          "wait"
+                        ]
+                      },
+                      "duration_ns": {
+                        "type": "integer",
+                        "description": "持续时间，单位 ns",
+                        "minimum": 0
+                      },
+                      "after": {
+                        "type": "array",
+                        "description": "前驱指令编号",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "rank",
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "transfers"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "algorithm": {
+          "type": "string",
+          "description": "预设算法。",
+          "enum": [
+            "ring",
+            "tree"
+          ]
+        },
+        "message_bytes": {
+          "type": "integer",
+          "description": "预设计划的每卡消息字节数。",
+          "minimum": 1
+        },
+        "model": {
+          "type": "string",
+          "description": "仿真模型，默认 congestion_aware。",
+          "enum": [
+            "congestion_aware",
+            "congestion_unaware"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+]

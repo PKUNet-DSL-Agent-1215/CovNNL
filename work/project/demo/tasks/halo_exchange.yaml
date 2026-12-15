@@ -1,0 +1,50 @@
+format: comm-task/v2
+id: halo_exchange
+ops:
+- id: halo
+  kind: pattern
+  group:
+    start: 0
+    size: 4
+  tensors:
+    grid:
+      count: 24
+      dtype: int32
+  transfers:
+  - src: {rank: 0, offset: 4}
+    dst: {rank: 3, offset: 20}
+    tensor: grid
+    count: 4
+  - src: {rank: 0, offset: 16}
+    dst: {rank: 1, offset: 0}
+    tensor: grid
+    count: 4
+  - src: {rank: 1, offset: 4}
+    dst: {rank: 0, offset: 20}
+    tensor: grid
+    count: 4
+  - src: {rank: 1, offset: 16}
+    dst: {rank: 2, offset: 0}
+    tensor: grid
+    count: 4
+  - src: {rank: 2, offset: 4}
+    dst: {rank: 1, offset: 20}
+    tensor: grid
+    count: 4
+  - src: {rank: 2, offset: 16}
+    dst: {rank: 3, offset: 0}
+    tensor: grid
+    count: 4
+  - src: {rank: 3, offset: 4}
+    dst: {rank: 2, offset: 20}
+    tensor: grid
+    count: 4
+  - src: {rank: 3, offset: 16}
+    dst: {rank: 0, offset: 0}
+    tensor: grid
+    count: 4
+cluster:
+  profile: demo-ring4
+  topology: ring4
+correctness:
+  reference: identity

@@ -1,0 +1,12 @@
+name: l1p-ns3
+calibration: 本地包级仿真的对齐参数，未经真机标定。
+packet:
+  profile: ns3_aligned
+  buffer_mib: 32
+  pfc: true
+  dcqcn: true
+  granularity: auto
+  recovery_ns: 900000
+  rate_ai_bps: 50000000
+  fast_recovery_steps: 1
+  wall_budget_ms: 8000

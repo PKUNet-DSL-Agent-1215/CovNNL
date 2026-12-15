@@ -1,0 +1,5 @@
+Design one collective communication schedule for the supplied fixed task.
+Use the directed topology and measured bottlenecks to reduce makespan under
+the task limits. Use reference_plans and recent_attempts to avoid repeats.
+When reference_plans is empty, treat unverified_starting_source as a draft.
+Reply with one complete JSON object. Omit prose, executable code and tool calls.

@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Communication cluster profile v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "nodes", "ranks_per_node", "topology", "hardware"],
+  "properties": {
+    "format": {"const": "cluster-profile/v1"},
+    "id": {"$ref": "#/definitions/id"},
+    "nodes": {"$ref": "#/definitions/positive"},
+    "ranks_per_node": {"$ref": "#/definitions/positive"},
+    "topology": {"$ref": "#/definitions/id"},
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resources"],
+      "properties": {
+        "resources": {"$ref": "#/definitions/resources"},
+        "hccs": {
+          "type": "object", "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "capacity_bytes_per_s": {"type": "number", "exclusiveMinimum": 0},
+            "alpha_ns": {"type": "number", "minimum": 0},
+            "beta_ps_per_byte": {"type": "number", "exclusiveMinimum": 0}
+          }
+        },
+        "roce": {
+          "type": "object", "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "nic_bps": {"type": "number", "exclusiveMinimum": 0},
+            "alpha_ns": {"type": "number", "minimum": 0},
+            "oversubscription": {"type": "number", "minimum": 1},
+            "spines": {"$ref": "#/definitions/positive"}
+          }
+        },
+        "dtypes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "calibration": {"type": "string"},
+    "sources": {"type": "object"}
+  },
+  "definitions": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},
+    "positive": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615},
+    "natural": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+    "names": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/definitions/id"}},
+    "resources": {
+      "type": "object", "additionalProperties": false, "required": ["transport"],
+      "properties": {
+        "compute": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["kind", "count"],
+            "properties": {"kind": {"$ref": "#/definitions/id"}, "count": {"$ref": "#/definitions/positive"}}
+          }
+        },
+        "memory": {
+          "type": "object", "additionalProperties": false, "minProperties": 1,
+          "properties": {
+            "hbm_bytes": {"$ref": "#/definitions/positive"},
+            "hbm_bytes_per_s": {"type": "number", "exclusiveMinimum": 0},
+            "local_bytes_per_rank": {"$ref": "#/definitions/natural"},
+            "scratch_bytes_per_rank": {"$ref": "#/definitions/natural"}
+          }
+        },
+        "concurrency": {
+          "type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/definitions/id"},
+          "additionalProperties": {"$ref": "#/definitions/positive"}
+        },
+        "transport": {
+          "type": "object", "additionalProperties": false, "required": ["modes", "channels"],
+          "properties": {
+            "modes": {"$ref": "#/definitions/names"},
+            "channels": {"$ref": "#/definitions/names"},
+            "zero_copy": {"type": "boolean"}
+          }
+        }
+      }
+    }
+  }
+}

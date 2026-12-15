@@ -1,0 +1,10 @@
+format: cluster-profile/v1
+id: demo-ring4
+nodes: 1
+ranks_per_node: 4
+topology: ring4
+hardware:
+  dtypes: [int32, float16, bfloat16]
+  resources:
+    transport: {modes: [simple, ll], channels: [memory]}
+calibration: 教学仿真配置

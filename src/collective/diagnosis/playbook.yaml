@@ -1,0 +1,48 @@
+contention:
+  title: 链路争用
+  actions:
+    - 错开同一链路上同时发出的传输
+    - 把一部分流量移到空闲链路
+  caution: 用时间桶核对错峰后的并行度
+  example: "first_peer = (rank + lane + 1) % ranks"
+link_hotspot:
+  title: 链路负载不均
+  actions:
+    - 把发送分散到空闲的直连链路
+    - 对全连接拓扑试用直接两段式
+  ring:
+    - 让独立分块沿环的两个方向流动
+    - 用父候选的分块比较链路占用和总耗时
+  fabric:
+    - 若热点跨交换机，先在同一交换机下做局部归约
+    - 跨交换机传部分和，再在目标侧分发
+  caution: 两段式每个活跃 lane 需要为各对端分别保留 scratch 槽位
+  example: "owner = chunk % ranks"
+over_serialization:
+  title: 多余串行依赖
+  actions:
+    - 让不同数据分片独立推进，在对应分片可读后启动下游
+    - 用完成事件保护缓冲区复用
+  caution: 复用 scratch 前等待上一轮归约完成
+dataflow_excess:
+  title: 数据流超出
+  port_fanout: 若任务允许 port 传输，比较分片并发传输的收益与提交开销。
+  actions:
+    - 用一跳直发减少分发轮次
+    - 并行调度独立数据块的发送和归约
+  caution: 同时检查分块开销和 scratch 容量
+  example: "stage.move(part(source, start, count), part(output, start, count), after=(ready,))"
+topology_idle:
+  title: 拓扑未用满
+  actions:
+    - 让每个 rank 直接连接更多对端
+    - 用链路视图检查流量分布
+  caution: 多跳拓扑应按物理链路判断
+  example: "peers = [peer for peer in range(ranks) if peer != rank]"
+near_bound:
+  title: 接近参考值
+  actions:
+    - 提交当前通过抽样验证的最优候选
+    - 需要继续时先检查参考值的前提
+  caution: scratch 参考值假定归约输入先写入 scratch
+  example: 'submit {"summary":"已验证最优候选及剩余瓶颈"}'

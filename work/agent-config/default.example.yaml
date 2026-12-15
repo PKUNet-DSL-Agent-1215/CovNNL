@@ -1,0 +1,11 @@
+# 复制为 default.yaml，然后在 default.yaml 中填写 api_key、model.model_name 和 model.model_kwargs.api_base
+api_key: "your-api-key"  # 替换为你的 API Key
+model:
+  model_name: your-model-name # 替换为你的模型名称
+  model_kwargs:
+    api_base: https://example.com/v1  # 替换为你的服务地址，程序会追加 /chat/completions
+    timeout: 300  # 单次模型请求的超时秒数
+search:
+  islands: 3  # 每阶段生发出的搜索岛数量
+  rounds_per_stage: 4 # 每个阶段各个搜索岛的独立搜索轮数
+  # model_calls: 24  # 冷启动与各岛共享的请求次数上限

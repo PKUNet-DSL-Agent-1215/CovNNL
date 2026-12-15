@@ -1,0 +1,267 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Communication task v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "ops", "cluster"],
+  "properties": {
+    "format": {"const": "comm-task/v2"},
+    "id": {"$ref": "#/definitions/id"},
+    "version": {"$ref": "#/definitions/positive"},
+    "name": {"type": "string"},
+    "description": {"type": "string"},
+    "ops": {"type": "array", "minItems": 1, "maxItems": 3, "items": {"$ref": "#/definitions/op"}},
+    "cluster": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile", "topology"],
+      "properties": {
+        "profile": {"$ref": "#/definitions/id"},
+        "topology": {"$ref": "#/definitions/id"},
+        "rank_map": {
+          "type": "object",
+          "propertyNames": {"pattern": "^(0|[1-9][0-9]*)$"},
+          "additionalProperties": {"$ref": "#/definitions/natural"}
+        }
+      }
+    },
+    "objective": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "metric": {"const": "total_makespan_ns"},
+        "direction": {"const": "minimize"},
+        "weights": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "latency": {"type": "number", "minimum": 0, "default": 1},
+            "compute": {"type": "number", "minimum": 0, "default": 0},
+            "bandwidth": {"type": "number", "minimum": 0, "default": 0}
+          },
+          "if": {"required": ["latency"], "properties": {"latency": {"const": 0}}},
+          "then": {"anyOf": [
+            {"required": ["compute"], "properties": {"compute": {"exclusiveMinimum": 0}}},
+            {"required": ["bandwidth"], "properties": {"bandwidth": {"exclusiveMinimum": 0}}}
+          ]}
+        }
+      }
+    },
+    "correctness": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reference": {"enum": ["sum", "min", "max", "prod", "concat", "identity", "permute", "explicit"]},
+        "atol": {"type": "number", "minimum": 0},
+        "rtol": {"type": "number", "minimum": 0},
+        "sampled": {"type": "boolean"}
+      }
+    },
+    "benchmark": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "warmup": {"$ref": "#/definitions/natural"},
+        "repeats": {"$ref": "#/definitions/positive"},
+        "statistic": {"enum": ["median", "mean", "p50", "p99"]},
+        "metrics": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["latency_ns", "algbw_gbps", "busbw_gbps"]}
+        }
+      }
+    },
+    "acceptance": {"type": "object"},
+    "metadata": {"type": "object"},
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "role": {"enum": ["gradient", "activation", "weight", "kv", "expert_token", "none"]},
+        "phase": {"enum": ["forward", "backward", "inference_prefill", "inference_decode", "init"]},
+        "adjacent_compute": {"$ref": "#/definitions/id"},
+        "overlap_window_ns": {"$ref": "#/definitions/natural"},
+        "frequency_per_step": {"$ref": "#/definitions/positive"},
+        "criticality": {"enum": ["low", "medium", "high"]}
+      }
+    }
+  },
+  "definitions": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},
+    "natural": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+    "positive": {"allOf": [{"$ref": "#/definitions/natural"}, {"minimum": 1}]},
+    "reduce": {"enum": ["sum", "min", "max", "prod"]},
+    "after": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/id"}},
+    "buffer": {
+      "type": "object", "additionalProperties": false, "required": ["count", "dtype"],
+      "properties": {
+        "count": {"$ref": "#/definitions/positive"},
+        "dtype": {"type": "string"},
+        "offset": {"$ref": "#/definitions/natural"},
+        "layout": {"const": "contiguous"},
+        "tensor": {"$ref": "#/definitions/id"}
+      }
+    },
+    "group": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false, "required": ["ranks"],
+          "properties": {
+            "ranks": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/definitions/natural"}}
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["start", "size"],
+          "properties": {
+            "start": {"$ref": "#/definitions/natural"},
+            "size": {"$ref": "#/definitions/positive"}
+          }
+        }
+      ]
+    },
+    "constraints": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "chunks_per_rank": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/definitions/positive"}},
+        "compute": {"$ref": "#/definitions/resource_counts"},
+        "concurrency": {"$ref": "#/definitions/resource_counts"},
+        "scratch_bytes_per_rank": {"$ref": "#/definitions/natural"},
+        "zero_copy": {"type": "boolean"},
+        "transport": {
+          "type": "object", "additionalProperties": false, "minProperties": 1,
+          "properties": {
+            "modes": {"$ref": "#/definitions/resource_names"},
+            "channels": {"$ref": "#/definitions/resource_names"}
+          }
+        },
+        "max_wire_bytes_ratio": {"type": "number", "minimum": 1}
+      }
+    },
+    "resource_names": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/definitions/id"}},
+    "resource_counts": {
+      "type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/definitions/id"},
+      "additionalProperties": {"$ref": "#/definitions/natural"}
+    },
+    "op": {
+      "type": "object", "additionalProperties": false, "required": ["id", "kind", "group"],
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "kind": {"enum": ["allreduce", "reduce", "reduce_scatter", "allgather", "gather", "scatter", "broadcast", "alltoall", "sendrecv", "barrier", "pattern", "alltoallv"]},
+        "group": {"$ref": "#/definitions/group"},
+        "op": {"$ref": "#/definitions/reduce"},
+        "root": {"$ref": "#/definitions/natural"},
+        "src": {"$ref": "#/definitions/natural"},
+        "dst": {"$ref": "#/definitions/natural"},
+        "tag": {"oneOf": [{"$ref": "#/definitions/natural"}, {"$ref": "#/definitions/id"}]},
+        "in_place": {"type": "boolean"},
+        "buffers": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "buffer": {"$ref": "#/definitions/buffer"},
+            "input": {"$ref": "#/definitions/buffer"},
+            "output": {"$ref": "#/definitions/buffer"}
+          }
+        },
+        "tensors": {"type": "object", "minProperties": 1, "propertyNames": {"$ref": "#/definitions/id"}, "additionalProperties": {"$ref": "#/definitions/buffer"}},
+        "transfers": {"type": "array", "items": {"$ref": "#/definitions/transfer"}},
+        "reductions": {"type": "array", "items": {"$ref": "#/definitions/reduction"}},
+        "counts": {
+          "type": "object", "additionalProperties": false, "required": ["send", "recv"],
+          "properties": {
+            "send": {"$ref": "#/definitions/matrix"},
+            "recv": {"$ref": "#/definitions/matrix"},
+            "offsets": {"const": true}
+          }
+        },
+        "constraints": {"$ref": "#/definitions/constraints"},
+        "after": {"$ref": "#/definitions/after"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"enum": ["allreduce", "reduce", "reduce_scatter"]}}},
+          "then": {"required": ["op"]},
+          "else": {"properties": {"op": {"not": {}}}}
+        },
+        {
+          "if": {"properties": {"kind": {"enum": ["reduce", "gather", "scatter", "broadcast"]}}},
+          "then": {"required": ["root"]},
+          "else": {"properties": {"root": {"not": {}}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "sendrecv"}}},
+          "then": {"required": ["src", "dst", "tag"]},
+          "else": {"properties": {"src": {"not": {}}, "dst": {"not": {}}, "tag": {"not": {}}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "pattern"}}},
+          "then": {
+            "required": ["tensors", "transfers"],
+            "if": {"properties": {"transfers": {"maxItems": 0}}},
+            "then": {"required": ["reductions"], "properties": {"reductions": {"minItems": 1}}}
+          },
+          "else": {"properties": {"tensors": {"not": {}}, "transfers": {"not": {}}, "reductions": {"not": {}}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "alltoallv"}}},
+          "then": {"required": ["counts"], "properties": {"in_place": {"const": false}}},
+          "else": {"properties": {"counts": {"not": {}}}}
+        },
+        {
+          "if": {"properties": {"kind": {"enum": ["pattern", "barrier"]}}},
+          "then": {"properties": {"buffers": {"not": {}}, "in_place": {"not": {}}}},
+          "else": {
+            "required": ["buffers"],
+            "if": {"required": ["in_place"], "properties": {"in_place": {"const": true}}},
+            "then": {"properties": {"buffers": {
+              "required": ["buffer"], "properties": {"input": {"not": {}}, "output": {"not": {}}}
+            }}},
+            "else": {"properties": {"buffers": {
+              "required": ["input", "output"], "properties": {"buffer": {"not": {}}}
+            }}}
+          }
+        }
+      ]
+    },
+    "matrix": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/natural"}}
+    },
+    "transfer": {
+      "type": "object", "additionalProperties": false, "required": ["src", "dst", "tensor", "count"],
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "src": {"$ref": "#/definitions/endpoint"},
+        "dst": {"$ref": "#/definitions/endpoint"},
+        "tensor": {"$ref": "#/definitions/id"},
+        "count": {"$ref": "#/definitions/positive"},
+        "reduce": {"enum": ["none", "sum", "min", "max", "prod"]},
+        "after": {"$ref": "#/definitions/after"}
+      }
+    },
+    "endpoint": {
+      "type": "object", "additionalProperties": false, "required": ["rank"],
+      "properties": {
+        "rank": {"$ref": "#/definitions/natural"},
+        "offset": {"$ref": "#/definitions/natural", "default": 0}
+      }
+    },
+    "location": {
+      "type": "object", "additionalProperties": false, "required": ["rank", "tensor"],
+      "properties": {
+        "rank": {"$ref": "#/definitions/natural"},
+        "tensor": {"$ref": "#/definitions/id"},
+        "offset": {"$ref": "#/definitions/natural"},
+        "count": {"$ref": "#/definitions/positive"}
+      }
+    },
+    "reduction": {
+      "type": "object", "additionalProperties": false, "required": ["dst", "sources", "op"],
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "dst": {"$ref": "#/definitions/location"},
+        "sources": {"type": "array", "minItems": 1, "items": {"allOf": [{"$ref": "#/definitions/location"}, {"required": ["count"]}]}},
+        "op": {"$ref": "#/definitions/reduce"},
+        "after": {"$ref": "#/definitions/after"}
+      }
+    }
+  }
+}

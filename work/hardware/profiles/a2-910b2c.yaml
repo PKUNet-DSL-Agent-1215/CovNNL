@@ -1,0 +1,18 @@
+format: cluster-profile/v1
+id: a2-910b2c
+nodes: 1
+ranks_per_node: 8
+topology: a2-hccs8
+hardware:
+  resources:
+    compute: [{kind: ai_core, count: 20}, {kind: vector, count: 40}, {kind: aicpu, count: 8}]
+    memory: {hbm_bytes: 68719476736, hbm_bytes_per_s: 1600000000000, local_bytes_per_rank: 196608}
+    concurrency: {streams: 32, inflight_transfers: 64}
+    transport: {modes: [simple, ll, sdma, rdma, ub], channels: [memory, port]}
+  hccs: {capacity_bytes_per_s: 28000000000, alpha_ns: 18392, beta_ps_per_byte: 49.297}
+  roce: {nic_bps: 200000000000, oversubscription: 1, spines: 8}
+  dtypes: [float16, bfloat16, float32, int32]
+calibration: 未经真机标定
+sources:
+  link_profile: work/hardware/models/a2-910b2c.yaml
+  resource_limits: 申报容量示例，Simple 和 LL 为 ASTRA 的仿真选项

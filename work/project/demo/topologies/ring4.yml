@@ -1,0 +1,4 @@
+topology: [Ring]
+npus_count: [4]
+bandwidth: [1.0]
+latency: [100]

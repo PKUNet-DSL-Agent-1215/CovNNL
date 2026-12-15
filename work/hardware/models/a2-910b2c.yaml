@@ -1,0 +1,129 @@
+name: a2-910b2c
+calibration: 未经真机标定
+flow:
+  link_efficiency:
+    value: 0.98
+    source: https://docs.nvidia.com/networking/display/nvidia-winof-2-documentation-v26-1-50000-february-2026-ga-release.pdf#page=66
+    basis: 4096 / (4096 + 82)，82 B 包含以太网、IPv4、UDP、BTH、ICRC、FCS、前导码及帧间隔
+    grade: D
+    range: [0.90, 0.98]
+  efficiency_devices:
+    value: [NIC, Switch]
+    source: 建模假设，仅对 RoCE 链路计入协议开销
+    grade: D
+    range: [[NIC, Switch]]
+  ecmp_salts:
+    value: [1, 2, 3]
+    source: ECMP 路由使用三个固定散列盐值
+    grade: F
+    range: [[1, 2, 3]]
+  endpoint_engines:
+    value: null
+    source: 默认按链路和同一端点上的流量约束
+    grade: F
+    range: [1, 2, 4, null]
+  congestion:
+    recovery_ns:
+      value: 0
+      source: 按公平带宽分配估算，只作用于 RoCE
+      grade: E
+      range: [0, 2000000]
+    incast_coefficient:
+      value: 0
+      source: 按公平带宽分配估算
+      grade: E
+      range: [0, 2]
+    steady_efficiency:
+      value: 1
+      source: 按公平带宽分配估算
+      grade: E
+      range: [0.7, 1]
+    steady_min_bytes:
+      value: 16777216
+      source: 按 16 卡场景中大消息的大小设置阈值
+      grade: E
+      range: [1048577, 16777216]
+    devices:
+      value: [NIC, Switch]
+      source: 建模假设，仅对 RoCE 链路应用拥塞控制
+      grade: D
+      range: [[NIC, Switch]]
+    max_fan_in:
+      value: 4
+      source: 暂定扇入上限，尚未标定
+      grade: F
+      range: [2, 8]
+    max_utilization:
+      value: 0.5
+      source: https://www.usenix.org/conference/nsdi23/presentation/zhao-kevin
+      grade: D
+      range: [0.5, 0.9]
+network:
+  hosts:
+    value: 4
+    source: 默认生成四机拓扑
+    grade: F
+    range: [1, 4]
+  ranks_per_host:
+    value: 8
+    source: 每台主机按八卡建模
+    grade: F
+    range: [8, 8]
+  hccs_domain_ranks:
+    value: 8
+    source: 分别生成 8 卡全互联和 2×4 卡分域的拓扑
+    grade: F
+    range: [4, 8]
+  hccs_capacity_bytes_per_s:
+    value: 28000000000
+    source: 按每 NPU 七条链路双向合计 392 GB/s 的假设折算
+    grade: F
+    range: [20300000000, 30000000000]
+  pcie_capacity_bytes_per_s:
+    value: 32000000000
+    source: 共享 PCIe 路径的场景值，下限接近 PIX 单流实测的 23.65 GB/s
+    grade: F
+    range: [24000000000, 64000000000]
+  roce_nic_bps:
+    value: 200000000000
+    source: 端口速率假设，未经 910B2C 规格确认
+    grade: F
+    range: [100000000000, 400000000000]
+  roce_oversubscription:
+    value: 1
+    source: 按两层网络无超售估算
+    grade: F
+    range: [1, 2]
+  spines:
+    value: 8
+    source: 假定八条 ECMP 上行
+    grade: F
+    range: [4, 8]
+  roce_local_propagation_ns:
+    value: 1000
+    source: 端点到网卡的传播延迟假设
+    grade: F
+    range: [0, 2700]
+  roce_switch_propagation_ns:
+    value: 2700
+    source: 网卡和交换机之间的传播延迟假设
+    grade: F
+    range: [600, 5000]
+  hccs_alpha_us: {value: 18.392, source: TACOS 和 OPTCCL 同事实测, grade: B, range: [16.5528, 20.2312]}
+  hccs_beta_ps_per_byte: {value: 49.297, source: TACOS 和 OPTCCL 同事实测, grade: B, range: [44.3673, 54.2267]}
+  pix_alpha_us: {value: 30.640, source: TACOS 和 OPTCCL 同事实测, grade: B, range: [27.576, 33.704]}
+  pix_beta_ps_per_byte: {value: 42.280, source: TACOS 和 OPTCCL 同事实测, grade: B, range: [38.052, 46.508]}
+  phb_alpha_us: {value: 31.753, source: TACOS 和 OPTCCL 同事实测, grade: B, range: [28.5777, 34.9283]}
+  phb_beta_ps_per_byte: {value: 42.321, source: TACOS 和 OPTCCL 同事实测, grade: B, range: [38.0889, 46.5531]}
+  sys_alpha_us: {value: 33.500, source: TACOS 和 OPTCCL 同事实测, grade: B, range: [30.15, 36.85]}
+  sys_beta_ps_per_byte: {value: 42.304, source: TACOS 和 OPTCCL 同事实测, grade: B, range: [38.0736, 46.5344]}
+  roce_alpha_us:
+    value: 33.5
+    source: 以机内 SYS 实测值估算跨机端点开销
+    grade: F
+    range: [25, 60]
+  roce_beta_ps_per_byte:
+    value: 40
+    source: 由每卡单向网卡额定速率的倒数得到。随额定速率联动
+    grade: F
+    range: [20, 80]
